@@ -1,6 +1,6 @@
 # Dockerfile.builder
 # Stage 1: Build and customize the rootfs for development
-FROM --platform=linux/arm64 ubuntu:24.04 AS customizer
+FROM --platform=linux/arm64 ubuntu:26.04 AS customizer
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -10,20 +10,20 @@ RUN apt-get update && apt-get upgrade -y && \
     # Add amd64 architecture
     dpkg --add-architecture amd64 && \
     # Nuke the default sources.list and create a new multi-arch one.
-    rm /etc/apt/sources.list && \
+    rm -f /etc/apt/sources.list && \
     rm -rf /etc/apt/sources.list.d/* && \
     cat > /etc/apt/sources.list << EOF
 # For arm64 (native architecture)
-deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ noble main restricted universe multiverse
-deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ noble-updates main restricted universe multiverse
-deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ noble-backports main restricted universe multiverse
-deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ noble-security main restricted universe multiverse
+deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ resolute main restricted universe multiverse
+deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ resolute-updates main restricted universe multiverse
+deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ resolute-backports main restricted universe multiverse
+deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ resolute-security main restricted universe multiverse
 
 # For amd64 (the foreign architecture) - ONLY include the 'main' component
-deb [arch=amd64] http://archive.ubuntu.com/ubuntu/ noble main
-deb [arch=amd64] http://archive.ubuntu.com/ubuntu/ noble-updates main
-deb [arch=amd64] http://security.ubuntu.com/ubuntu/ noble-backports main
-deb [arch=amd64] http://security.ubuntu.com/ubuntu/ noble-security main
+deb [arch=amd64] http://archive.ubuntu.com/ubuntu/ resolute main
+deb [arch=amd64] http://archive.ubuntu.com/ubuntu/ resolute-updates main
+deb [arch=amd64] http://security.ubuntu.com/ubuntu/ resolute-backports main
+deb [arch=amd64] http://security.ubuntu.com/ubuntu/ resolute-security main
 EOF
 
 RUN cat > /etc/apt/preferences.d/99-multiarch-pinning << EOF
@@ -98,7 +98,7 @@ RUN apt-get update && \
     # Compression tools
     zip \
     unzip \
-    p7zip-full \
+    7zip \
     bzip2 \
     xz-utils \
     tar \
@@ -113,7 +113,7 @@ RUN apt-get update && \
     net-tools \
     iputils-ping \
     iproute2 \
-    dnsutils \
+    bind9-dnsutils \
     usbutils \
     pciutils \
     lsof \
@@ -144,7 +144,6 @@ RUN apt-get update && \
     xfsprogs \
     jfsutils \
     hfsprogs \
-    reiserfsprogs \
     cryptsetup \
     nilfs-tools \
     udftools \
@@ -194,7 +193,8 @@ RUN apt-get update && \
     tumbler \
     fonts-lklug-sinhala \
     # Icon themes
-    adwaita-icon-theme-full \
+    adwaita-icon-theme \
+    adwaita-icon-theme-legacy \
     hicolor-icon-theme \
     gnome-icon-theme \
     tango-icon-theme \
@@ -203,7 +203,6 @@ RUN apt-get update && \
     gtk2-engines-pixbuf \
     arc-theme \
     numix-gtk-theme \
-    materia-gtk-theme \
     papirus-icon-theme \
     greybird-gtk-theme \
     # Essential fonts for GUI rendering
@@ -235,7 +234,8 @@ RUN apt-get update && \
     fastfetch \
     firefox-esr \
     # PolicyKit for permissions
-    policykit-1 \
+    polkitd \
+    pkexec \
     && apt-get purge -y gdm3 gnome-session gnome-shell whoopsie && \
     apt-get autoremove -y
 
@@ -321,7 +321,7 @@ RUN apt-get purge -y qemu-* binfmt-support && \
     # Update package lists
     apt-get update && \
     # Install ONLY these packages (in this specific order)
-    apt-get install -y qemu-user-static && \
+    apt-get install -y qemu-user qemu-user-binfmt && \
     apt-get install -y binfmt-support
 
 # Final cleanup of APT cache
